@@ -14,6 +14,16 @@ LU. Details in `notes/RESULTS.md`, ideas for next steps in
 `notes/V2_WISHLIST.md`. Model weights are not published (derived from
 licensed data).
 
+## Try it (local, needs the trained adapter in `runs/v2_folded_final/`)
+
+```bash
+uv run python src/app.py                       # web page with microphone, http://127.0.0.1:7860
+uv run python src/transcribe.py clip.m4a       # command line, any audio format (ffmpeg for m4a)
+```
+
+On an M2 MacBook Air (MPS) a 5 s sentence takes about 2.5 s. Everything
+runs locally; the app listens on localhost only.
+
 ## Layout
 
 - `src/` — data preparation, normalisation, training, evaluation

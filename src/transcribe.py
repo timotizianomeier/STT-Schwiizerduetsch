@@ -60,6 +60,12 @@ class Transcriber:
             model = PeftModel.from_pretrained(model, str(adapter)).merge_and_unload()
         self.model = model.to(self.device).eval()
 
+    def warm_up(self) -> None:
+        """One throwaway decode. On MPS the first call compiles kernels and is
+        ~1 s slower; doing it at startup keeps that off the user's first sentence."""
+        import numpy as np
+        self.transcribe(np.zeros(SR, dtype=np.float32))
+
     @staticmethod
     def load_audio(path: str) -> np.ndarray:
         """Any audio file -> 16 kHz mono float32.

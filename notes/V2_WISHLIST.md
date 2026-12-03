@@ -33,4 +33,21 @@ Order is not priority yet; Timo decides.
 - **Short-clip hallucinations** (6 utterances above 100 % CER): length
   filter or a no-speech threshold at inference.
 
+## From the own-recordings test (2026-12-03)
+
+Ten ZH clips recorded by Timo on a phone, with his own transcripts:
+fine-tuned CER 14.2 % (zero-shot 39.2 %), close to the 14.5 % on the
+ArchiMob test set.
+
+- **"Spell it my way" output.** Most of the remaining CER is spelling
+  convention, not mishearing: the model writes the ArchiMob annotators'
+  Dieth habits (*geschter*, *schpööter*, *zää*, *taag*, *händ*, *hät*),
+  Timo writes as people type (*gester*, *spöter*, *zäh*, *tag*, *hend*,
+  *het*). Option: a light, optional post-processing step (e.g. *scht*/
+  *schp* → *st*/*sp* word-internally, collapse doubled vowels, a small
+  word list), measured against Timo's transcripts so it is not guesswork.
+- **Dropped negation.** Clip 10 lost *nöd* ("wenns morn nöd regnet" →
+  "wän s moorne drägnet"), flipping the meaning; zero-shot dropped it too.
+  Same class as the "crucial words cut" complaint from the v1 review.
+
 (Add yours here.)
