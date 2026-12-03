@@ -21,11 +21,13 @@ carried over) but keeps words from being sliced in half most of the time.
 from __future__ import annotations
 
 import argparse
+import subprocess
 import time
 from pathlib import Path
 
 import librosa
 import numpy as np
+import soundfile as sf
 import torch
 from transformers import WhisperForConditionalGeneration, WhisperProcessor
 
@@ -60,9 +62,28 @@ class Transcriber:
 
     @staticmethod
     def load_audio(path: str) -> np.ndarray:
-        """Any format ffmpeg/soundfile can read -> 16 kHz mono float32."""
-        audio, _ = librosa.load(path, sr=SR, mono=True)
-        return audio
+        """Any audio file -> 16 kHz mono float32.
+
+        soundfile (libsndfile) reads wav/flac/ogg/mp3 but not m4a/AAC, which is
+        what phone voice memos are, and librosa no longer falls back to anything
+        that can. So anything soundfile rejects is decoded by ffmpeg instead,
+        which also does the resampling and downmix in one go.
+        """
+        try:
+            audio, _ = librosa.load(path, sr=SR, mono=True)
+            return audio
+        except sf.LibsndfileError:
+            pass
+        cmd = ["ffmpeg", "-nostdin", "-v", "error", "-i", str(path),
+               "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"]
+        try:
+            raw = subprocess.run(cmd, capture_output=True, check=True).stdout
+        except FileNotFoundError:
+            raise RuntimeError(f"{path}: format needs ffmpeg, which is not installed "
+                               "(brew install ffmpeg)") from None
+        except subprocess.CalledProcessError as e:
+            raise RuntimeError(f"ffmpeg could not decode {path}: {e.stderr.decode().strip()}") from None
+        return np.frombuffer(raw, dtype=np.float32).copy()
 
     @staticmethod
     def prepare(audio: np.ndarray, sr: int) -> np.ndarray:
