@@ -39,6 +39,22 @@ SEARCH = 4 * SR             # look this far back from the 30 s mark for a pause
 MIN_SECONDS = 0.3           # below this there is nothing to transcribe
 
 
+def _from_hub(cls, name: str, **kwargs):
+    """Load from the local Hugging Face cache; go online only if it is missing.
+
+    Even with everything cached, transformers asks the Hub for extra files on
+    every load, and an expired login token (`hf auth login` from long ago)
+    turns that into a 401 for a public model. So: cache first, no network.
+    If the files are not there yet, download anonymously (token=False), which
+    is all a public model like whisper-large-v3 needs.
+    """
+    try:
+        return cls.from_pretrained(name, local_files_only=True, **kwargs)
+    except OSError:
+        print(f"{name} not in the local cache, downloading (about 3 GB for large-v3) ...", flush=True)
+        return cls.from_pretrained(name, token=False, **kwargs)
+
+
 def pick_device() -> str:
     if torch.cuda.is_available():
         return "cuda"
@@ -53,8 +69,8 @@ class Transcriber:
         self.device = device or pick_device()
         # fp16 on GPU/MPS (as in the scored cluster runs); fp32 on CPU, where fp16 is slow.
         self.dtype = torch.float32 if self.device == "cpu" else torch.float16
-        self.processor = WhisperProcessor.from_pretrained(base)
-        model = WhisperForConditionalGeneration.from_pretrained(base, torch_dtype=self.dtype)
+        self.processor = _from_hub(WhisperProcessor, base)
+        model = _from_hub(WhisperForConditionalGeneration, base, torch_dtype=self.dtype)
         if adapter:
             from peft import PeftModel
             model = PeftModel.from_pretrained(model, str(adapter)).merge_and_unload()
